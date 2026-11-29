@@ -254,4 +254,10 @@ public class MovieController {
 
 <img width="1920" height="1200" alt="Screenshot (172)" src="https://github.com/user-attachments/assets/a0c24e13-05b7-4fc0-8bd6-cc67b2a02877" />
 
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/0af9f376-328f-4819-8ab3-335e29ff08f0" />
+
 <img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/a48dab9a-91bb-41a2-ae16-dc6b7439e013" />
+
+## Result:
+
+Thus, the Movies CRUD application was created using Spring Boot and H2 Database. All CRUD operations (GET, POST, PUT, DELETE) were tested successfully using Postman.
