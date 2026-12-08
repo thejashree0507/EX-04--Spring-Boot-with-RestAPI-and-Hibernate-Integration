@@ -37,6 +37,8 @@ movie/
 │   ├── main/
 │   │   ├── java/
 │   │   │   └── com/example/movies/
+│   │   │       ├── config/
+│   │   │       │   └── DataInitializer.java
 │   │   │       ├── controller/
 │   │   │       │   └── MovieController.java
 │   │   │       ├── model/
@@ -97,96 +99,117 @@ server.port=8081
 ```
 ### Movie.java
 ```java
-package com.example.movies;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Column;
+package com.example.movies.entity;
+
+import jakarta.persistence.*;
 
 @Entity
+@Table(name = "movie_details")
 public class Movie {
 
-        @Id
-        @GeneratedValue(strategy = GenerationType.IDENTITY)
-        private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-        private String title;
-        private String genre;
+    private String title;
+    private String genre;
 
-        @Column(name = "release_year")
-        private int year;
+    @Column(name = "release_year")
+    private int year;
 
-        private double rating;
+    private double rating;
+    private String director;
 
-        public Movie() {
-        }
+    public Movie() {
+    }
 
-        public Long getId() {
-            return id;
-        }
+    public Movie(String title, String genre, int year,
+                 double rating, String director) {
+        this.title = title;
+        this.genre = genre;
+        this.year = year;
+        this.rating = rating;
+        this.director = director;
+    }
 
-        public void setId(Long id) {
-            this.id = id;
-        }
+    public Long getId() {
+        return id;
+    }
 
-        public String getTitle() {
-            return title;
-        }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-        public void setTitle(String title) {
-            this.title = title;
-        }
+    public String getTitle() {
+        return title;
+    }
 
-        public String getGenre() {
-            return genre;
-        }
+    public void setTitle(String title) {
+        this.title = title;
+    }
 
-        public void setGenre(String genre) {
-            this.genre = genre;
-        }
+    public String getGenre() {
+        return genre;
+    }
 
-        public int getYear() {
-            return year;
-        }
+    public void setGenre(String genre) {
+        this.genre = genre;
+    }
 
-        public void setYear(int year) {
-            this.year = year;
-        }
+    public int getYear() {
+        return year;
+    }
 
-        public double getRating() {
-            return rating;
-        }
+    public void setYear(int year) {
+        this.year = year;
+    }
 
-        public void setRating(double rating) {
-            this.rating = rating;
-        }
+    public double getRating() {
+        return rating;
+    }
 
+    public void setRating(double rating) {
+        this.rating = rating;
+    }
+
+    public String getDirector() {
+        return director;
+    }
+
+    public void setDirector(String director) {
+        this.director = director;
+    }
 }
 
-}
 ```
 ### MovieRepository.java
 ```java
 
-package com.example.movies;
+package com.example.movies.repository;
 
+import com.example.movies.entity.Movie;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface MovieRepository
-        extends JpaRepository<Movie, Long> {
+public interface MovieRepository extends JpaRepository<Movie, Long> {
+
 }
 ```
+
 ### MovieController.java
 ```java
-package com.example.movies;
 
-import java.util.List;
+package com.example.movies.controller;
+
+import com.example.movies.entity.Movie;
+import com.example.movies.repository.MovieRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
 @RestController
 @RequestMapping("/movies")
 public class MovieController {
@@ -194,13 +217,13 @@ public class MovieController {
     @Autowired
     private MovieRepository repo;
 
-    // Get all movies
+    // GET: Retrieve all movies
     @GetMapping
     public List<Movie> getAllMovies() {
         return repo.findAll();
     }
 
-    // Get movie by ID
+    // GET: Retrieve movie by ID
     @GetMapping("/{id}")
     public ResponseEntity<Movie> getMovieById(
             @PathVariable Long id) {
@@ -210,13 +233,14 @@ public class MovieController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Add a new movie
+    // POST: Add a new movie
     @PostMapping
     public Movie addMovie(@RequestBody Movie movie) {
+        movie.setId(null);
         return repo.save(movie);
     }
 
-    // Update an existing movie
+    // PUT: Update an existing movie
     @PutMapping("/{id}")
     public ResponseEntity<Movie> updateMovie(
             @PathVariable Long id,
@@ -228,35 +252,116 @@ public class MovieController {
             movie.setGenre(movieDetails.getGenre());
             movie.setYear(movieDetails.getYear());
             movie.setRating(movieDetails.getRating());
+            movie.setDirector(movieDetails.getDirector());
 
             return ResponseEntity.ok(repo.save(movie));
 
         }).orElse(ResponseEntity.notFound().build());
     }
 
-    // Delete a movie
+    // DELETE: Delete a movie
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteMovie(
             @PathVariable Long id) {
 
         return repo.findById(id).map(movie -> {
+
             repo.delete(movie);
             return ResponseEntity.noContent().<Void>build();
+
         }).orElse(ResponseEntity.notFound().build());
     }
 }
 ```
+### DataInitializer
+```java
+
+package com.example.movies.config;
+
+import com.example.movies.entity.Movie;
+import com.example.movies.repository.MovieRepository;
+
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class DataInitializer {
+
+    @Bean
+    CommandLineRunner loadData(MovieRepository repository) {
+
+        return args -> {
+
+            if (repository.count() == 0) {
+
+                repository.save(new Movie(
+                        "Leo", "Action", 2023, 7.2, "Lokesh Kanagaraj"));
+
+                repository.save(new Movie(
+                        "Vikram", "Action", 2022, 8.3, "Lokesh Kanagaraj"));
+
+                repository.save(new Movie(
+                        "Jailer", "Action", 2023, 7.1, "Nelson"));
+
+                repository.save(new Movie(
+                        "Master", "Action", 2021, 7.3, "Lokesh Kanagaraj"));
+
+                repository.save(new Movie(
+                        "96", "Romance", 2018, 8.5, "C. Prem Kumar"));
+
+                repository.save(new Movie(
+                        "Soorarai Pottru", "Drama", 2020, 8.7, "Sudha Kongara"));
+
+                repository.save(new Movie(
+                        "Kaithi", "Thriller", 2019, 8.5, "Lokesh Kanagaraj"));
+
+                repository.save(new Movie(
+                        "Mersal", "Action", 2017, 7.5, "Atlee"));
+
+                repository.save(new Movie(
+                        "Thuppakki", "Action", 2012, 8.1, "A. R. Murugadoss"));
+
+                repository.save(new Movie(
+                        "Ratsasan", "Thriller", 2018, 8.3, "Ram Kumar"));
+
+                System.out.println("10 Movie Records Inserted Successfully!");
+            }
+        };
+    }
+}
+```
+### Movie Application
+```java
+
+package com.example.movies;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MoviesApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(MoviesApplication.class, args);
+    }
+}
+```
+
+
+
+
 ## output:
+<img width="1920" height="1200" alt="Screenshot (201)" src="https://github.com/user-attachments/assets/7107ea6c-7d29-4a52-acc6-cc056a6eabf4" />
 
-<img width="1920" height="1200" alt="Screenshot (174)" src="https://github.com/user-attachments/assets/039dd623-3bc9-4b2a-8e44-eef6d2fb6be1" />
+<img width="1920" height="1200" alt="Screenshot (197)" src="https://github.com/user-attachments/assets/2c277a6c-484e-44eb-9244-605ef25937c9" />
 
-<img width="1920" height="1200" alt="Screenshot (173)" src="https://github.com/user-attachments/assets/e7e241b8-ed9c-4794-9983-dd85abf2aeb7" />
+<img width="1920" height="1200" alt="Screenshot (198)" src="https://github.com/user-attachments/assets/27be18d7-27fc-4070-acb8-f8ed6d212753" />
 
-<img width="1920" height="1200" alt="Screenshot (172)" src="https://github.com/user-attachments/assets/a0c24e13-05b7-4fc0-8bd6-cc67b2a02877" />
+<img width="1920" height="1200" alt="Screenshot (199)" src="https://github.com/user-attachments/assets/45688a87-b08d-49d4-aa77-3c1fbc5cf9fd" />
 
-<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/0af9f376-328f-4819-8ab3-335e29ff08f0" />
+<img width="1920" height="1200" alt="Screenshot (200)" src="https://github.com/user-attachments/assets/88d8edeb-a936-40f7-ae30-92f13801861f" />
 
-<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/a48dab9a-91bb-41a2-ae16-dc6b7439e013" />
 
 ## Result:
 
