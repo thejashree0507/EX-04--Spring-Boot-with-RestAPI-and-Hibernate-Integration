@@ -99,7 +99,7 @@ server.port=8081
 ```
 
 ### Movie.java
-```
+```java
 package com.example.movies;
 
 import jakarta.persistence.Entity;
@@ -172,7 +172,7 @@ public class Movie {
 ```
 
 ### MovieRepository.java
-```
+```java
 
 package com.example.movies;
 
@@ -184,7 +184,7 @@ public interface MovieRepository
 ```
 
 ### MovieController.java
-```
+```java
 package com.example.movies.controller;
 import com.example.movies.entity.Movies;
 import com.example.movies.repository.MovieRepository;
